@@ -29,7 +29,7 @@
 const{useState,useEffect,useCallback,useRef}=React;
 
 const TARGET={date:new Date(2027,3,1)};
-const DEFAULTS={savings:2100,salary:1400,dollarRate:1550,endYearBonus:1400,febRaise:120,targetAmount:7704,currentMonthSavings:0};
+const DEFAULTS={savings:2100,salary:1400,dollarRate:1550,endYearBonus:1400,febRaise:120,targetAmount:7704,variableUSD:250};
 
 const PRESET_FIXED=[
   {id:"seguro-moto",name:"Seguro moto",amount:74650,variable:false},
@@ -48,32 +48,32 @@ const EXTRAS=[
 ];
 
 const MOVE_ITEMS=[
-  {id:"heladera",name:"Heladera",cost:580,room:"Cocina",p:"indispensable"},
+  {id:"heladera",name:"Heladera",cost:580,room:"Cocina",p:"ultimo"},
   {id:"silla-x4",name:"Silla x4",cost:345,room:"Cocina",p:"ultimo"},
   {id:"copa-x2",name:"Copa x2",cost:10,room:"Cocina",p:"noind"},
   {id:"tupper-x4",name:"Tupper x4",cost:35,room:"Cocina",p:"noind"},
   {id:"cacerola",name:"Cacerola grande",cost:40,room:"Cocina",p:"indispensable"},
   {id:"sarten-g",name:"Sartén grande",cost:107,room:"Cocina",p:"indispensable"},
   {id:"sarten-ch",name:"Sartén chica",cost:82,room:"Cocina",p:"indispensable"},
-  {id:"colador",name:"Colador",cost:10,room:"Cocina",p:"noind"},
-  {id:"tacho-c",name:"Tacho basura",cost:60,room:"Cocina",p:"indispensable"},
+  {id:"colador",name:"Colador",cost:10,room:"Cocina",p:"indispensable"},
+  {id:"tacho-c",name:"Tacho basura",cost:60,room:"Cocina",p:"ultimo"},
   {id:"tabla",name:"Tabla cortar",cost:40,room:"Cocina",p:"indispensable"},
   {id:"especiero",name:"Especiero",cost:30,room:"Cocina",p:"noind"},
   {id:"lampara-m",name:"Lámpara mesa",cost:140,room:"Cocina",p:"noind"},
   {id:"sillon",name:"Sillón grande",cost:1000,room:"Living",p:"ultimo"},
-  {id:"tv",name:"Televisor",cost:600,room:"Living",p:"ultimo"},
+  {id:"tv",name:"Televisor",cost:600,room:"Living",p:"indispensable"},
   {id:"mesa-rat",name:"Mesa ratona",cost:210,room:"Living",p:"noind"},
-  {id:"lamp-ind",name:"Lámpara indirecta x3",cost:75,room:"Living",p:"noind"},
+  {id:"lamp-ind",name:"Lámpara indirecta x3",cost:75,room:"Living",p:"indispensable"},
   {id:"alfombra-l",name:"Alfombra living",cost:150,room:"Living",p:"noind"},
   {id:"mesa-com",name:"Mesa comedor",cost:655,room:"Living",p:"ultimo"},
   {id:"rack",name:"Rack",cost:550,room:"Living",p:"ultimo"},
-  {id:"plantas",name:"Plantas x2",cost:95,room:"Cuarto",p:"noind"},
+  {id:"plantas",name:"Plantas x2",cost:95,room:"Cuarto",p:"indispensable"},
   {id:"alfombra-cu",name:"Alfombra cuarto",cost:200,room:"Cuarto",p:"noind"},
-  {id:"lavarropas",name:"Lavarropas",cost:340,room:"Baño/Extras",p:"indispensable"},
+  {id:"lavarropas",name:"Lavarropas",cost:340,room:"Baño/Extras",p:"ultimo"},
   {id:"tender",name:"Tender",cost:25,room:"Baño/Extras",p:"indispensable"},
   {id:"cuadros",name:"Cuadros x6",cost:175,room:"Baño/Extras",p:"noind"},
   {id:"tacho-b",name:"Tacho basura baño",cost:60,room:"Baño/Extras",p:"indispensable"},
-  {id:"alfombra-d",name:"Alfombra ducha",cost:60,room:"Baño/Extras",p:"indispensable"},
+  {id:"alfombra-d",name:"Alfombra ducha",cost:60,room:"Baño/Extras",p:"noind"},
   {id:"toallas",name:"Toallas/toallones",cost:70,room:"Baño/Extras",p:"indispensable"},
   {id:"escoba",name:"Escoba y pala",cost:20,room:"Baño/Extras",p:"indispensable"},
   {id:"seg-caucion",name:"Seguro de caución",cost:850,room:"Inmobiliaria",p:"inmobiliaria"},
@@ -94,12 +94,59 @@ const SB_URL="https://tuofgimokqkcjbljacsh.supabase.co";
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1b2ZnaW1va3FrY2pibGphY3NoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxNjQ5NjAsImV4cCI6MjEwMjc0MDk2MH0.95W6Yp-HwkEMOZSSib6W9khQrxzcl5EWZUKtpGKBuI4";
 const SBH={apikey:SB_KEY,Authorization:`Bearer ${SB_KEY}`,"Content-Type":"application/json"};
 
+const LSK="mtz-cache-v1";
+const lsRead=()=>{try{return JSON.parse(localStorage.getItem(LSK)||"{}")}catch{return{}}};
+const lsWrite=o=>{try{localStorage.setItem(LSK,JSON.stringify(o))}catch{}};
+let syncListener=()=>{};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 const db={
-  async load(){try{const r=await fetch(`${SB_URL}/rest/v1/app_data?select=key,value`,{headers:SBH});if(!r.ok)throw 0;const d=await r.json();const m={};d.forEach(r=>{m[r.key]=r.value});return m}catch{return{}}},
-  async save(k,v){try{await fetch(`${SB_URL}/rest/v1/app_data`,{method:"POST",headers:{...SBH,Prefer:"resolution=merge-duplicates"},body:JSON.stringify({key:k,value:v,updated_at:new Date().toISOString()})})}catch{}}
+  onStatus(fn){syncListener=fn},
+  async load(){
+    const local=lsRead();const remote={};let error=null;
+    try{
+      const r=await fetch(`${SB_URL}/rest/v1/app_data?select=key,value,updated_at`,{headers:SBH});
+      if(!r.ok){error=`Carga ${r.status}: ${(await r.text()).slice(0,160)}`}
+      else{(await r.json()).forEach(x=>{remote[x.key]={v:x.value,t:x.updated_at}})}
+    }catch(e){error=`Carga: ${e.message}`}
+    const data={};
+    new Set([...Object.keys(local),...Object.keys(remote)]).forEach(k=>{
+      const l=local[k],r=remote[k];
+      if(l&&(!r||new Date(l.t)>new Date(r.t))){data[k]=l.v;db.save(k,l.v,l.t)}
+      else if(r)data[k]=r.v;
+    });
+    return{data,error};
+  },
+  async save(k,v,t){
+    t=t||new Date().toISOString();
+    const c=lsRead();c[k]={v,t};lsWrite(c);
+    syncListener("saving","");
+    const body=JSON.stringify({key:k,value:v,updated_at:t});
+    try{
+      const r=await fetch(`${SB_URL}/rest/v1/app_data?on_conflict=key`,{method:"POST",keepalive:body.length<60000,headers:{...SBH,Prefer:"resolution=merge-duplicates,return=minimal"},body});
+      if(!r.ok){syncListener("error",`Guardado ${r.status}: ${(await r.text()).slice(0,160)}`);return false}
+      syncListener("ok","");return true;
+    }catch(e){syncListener("error",`Guardado: ${e.message}`);return false}
+  }
 };
 
-function calcProjection(savings,cfg,customFixed,fixedAmts,customEvents){
+const salaryFor=(cfg,mk)=>{
+  const ch=(cfg.salaryChanges||[]).filter(c=>c.month<=mk).sort((a,b)=>a.month.localeCompare(b.month));
+  return ch.length?ch[ch.length-1].salary:cfg.salary;
+};
+
+// Gasto variable mensual estimado: promedio de los meses con gastos anotados.
+// El mes en curso cuenta como minimo el estimado, asi no baja por estar incompleto.
+function variableFor(cfg,expenses){
+  const base=cfg.variableUSD??250,cm=MK();
+  const sum=k=>(expenses[k]||[]).reduce((s,e)=>s+e.amount,0)/cfg.dollarRate;
+  const past=Object.keys(expenses).filter(k=>k<cm&&expenses[k].length).map(sum);
+  const cur=sum(cm);
+  const ref=past.length?past.reduce((a,b)=>a+b,0)/past.length:base;
+  const all=cur>ref?[...past,cur]:past;
+  return{usd:all.length?all.reduce((a,b)=>a+b,0)/all.length:base,real:all.length>0};
+}
+
+function calcProjection(savings,cfg,customFixed,fixedAmts,customEvents,varUSD){
   const now=new Date();const cm=MK();const months=mBtw(now,TARGET.date);
   const allFixed=[...PRESET_FIXED,...(customFixed||[])];
   let total=savings;
@@ -107,7 +154,7 @@ function calcProjection(savings,cfg,customFixed,fixedAmts,customEvents){
   for(let i=1;i<=months;i++){
     const d=new Date(now.getFullYear(),now.getMonth()+i,1);
     const mk=MK(d);
-    let sal=cfg.salary;
+    let sal=salaryFor(cfg,mk);
     if(d>=new Date(2027,1,1))sal+=cfg.febRaise;
     const activeF=allFixed.filter(f=>!f.start||mk>=f.start);
     const fixARS=activeF.reduce((s,f)=>{
@@ -118,13 +165,13 @@ function calcProjection(savings,cfg,customFixed,fixedAmts,customEvents){
     const monthEvents=[...EXTRAS.filter(e=>e.month===mk).map(e=>({...e,custom:false})),...((customEvents&&customEvents[mk])||[]).map(e=>({...e,custom:true}))];
     const extraARS=monthEvents.reduce((s,e)=>s+e.amount,0);
     const extraUSD=extraARS/cfg.dollarRate;
-    const saved=sal-fixUSD-250-extraUSD;
+    const saved=sal-fixUSD-varUSD-extraUSD;
     const isBonus=d.getMonth()===11&&d.getFullYear()===2026;
     const monthTotal=saved+(isBonus?cfg.endYearBonus:0);
     total+=monthTotal;
     const hasMonotributo=mk>="2026-09";
     const hasRaise=d>=new Date(2027,1,1);
-    timeline.push({month:mk,label:`${MN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`,saved:Math.round(monthTotal),accumulated:Math.round(total),isBonus,hasExtra:extraARS!==0,extraDesc:monthEvents.map(e=>e.desc).join(", "),hasMonotributo,hasRaise,fixedUSD:Math.round(fixUSD),extraUSD:Math.round(extraUSD),events:monthEvents});
+    timeline.push({month:mk,label:`${MN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`,saved:Math.round(monthTotal),salary:Math.round(sal),accumulated:Math.round(total),isBonus,hasExtra:extraARS!==0,extraDesc:monthEvents.map(e=>e.desc).join(", "),hasMonotributo,hasRaise,fixedUSD:Math.round(fixUSD),extraUSD:Math.round(extraUSD),events:monthEvents});
   }
   return{projected:Math.round(total),timeline};
 }
@@ -208,10 +255,13 @@ function App(){
   const[showMoodDetail,setShowMoodDetail]=useState(false);
   const[editThresholds,setEditThresholds]=useState(false);
   const[thInput,setThInput]=useState({});
+  const[sync,setSync]=useState({s:"idle",m:""});
+  const[newSalary,setNewSalary]=useState({month:"",salary:""});
 
-  useEffect(()=>{(async()=>{
-    const all=await db.load();
-    setCfg(all["mtz-config"]||DEFAULTS);
+  useEffect(()=>{db.onStatus((s,m)=>setSync({s,m}));(async()=>{
+    const{data:all,error}=await db.load();
+    if(error)setSync({s:"error",m:error});
+    setCfg({...DEFAULTS,...(all["mtz-config"]||{})});
     setSavings(all["mtz-savings"]??DEFAULTS.savings);
     setExpenses(all["mtz-expenses"]||{});
     setFixedPaid(all["mtz-fixedpaid"]||{});
@@ -223,7 +273,6 @@ function App(){
   })()},[]);
 
   const sv=useCallback((k,setter)=>async v=>{setter(v);await db.save(k,v)},[]);
-  const saveSavings=sv("mtz-savings",setSavings);
   const saveExpenses=sv("mtz-expenses",setExpenses);
   const saveFixedPaid=sv("mtz-fixedpaid",setFixedPaid);
   const saveFixedAmts=sv("mtz-fixedamts",setFixedAmts);
@@ -231,10 +280,12 @@ function App(){
   const saveCustomFixed=sv("mtz-customfixed",setCustomFixed);
   const saveCustomEvents=sv("mtz-customevents",setCustomEvents);
   const saveCfg=async nc=>{setCfg(nc);await db.save("mtz-config",nc)};
+  const saveSavings=async v=>{setSavings(v);await Promise.all([db.save("mtz-savings",v),saveCfg({...cfg,savingsMonth:MK()})])};
 
   const cm=MK();const now=new Date();
   const monthsLeft=mBtw(now,TARGET.date);
-  const targetAmt=cfg.targetAmount||DEFAULTS.targetAmount;
+  const boughtUSD=MOVE_ITEMS.filter(i=>purchased[i.id]&&i.p!=="noind").reduce((s,i)=>s+i.cost,0);
+  const targetAmt=Math.max(1,(cfg.targetAmount||DEFAULTS.targetAmount)-boughtUSD);
   const cmExp=expenses[cm]||[];
   const allFixed=[...PRESET_FIXED,...customFixed];
   const activeFixed=allFixed.filter(f=>!f.start||cm>=f.start);
@@ -243,8 +294,10 @@ function App(){
   const totalVarARS=cmExp.reduce((s,e)=>s+e.amount,0);
   const totalMonthARS=totalFixedARS+totalVarARS;
   const totalMonthUSD=totalMonthARS/cfg.dollarRate;
+  const curSalary=salaryFor(cfg,cm);
 
-  const{projected,timeline}=calcProjection(savings,cfg,customFixed,fixedAmts,customEvents);
+  const variable=variableFor(cfg,expenses);
+  const{projected,timeline}=calcProjection(savings,cfg,customFixed,fixedAmts,customEvents,variable.usd);
   const upcomingMonths=timeline.map(t=>({key:t.month,label:t.label}));
   const thresholds=cfg.moodThresholds||DEFAULT_THRESHOLDS;
   const mood=getMood(projected,targetAmt,thresholds);
@@ -260,7 +313,10 @@ function App(){
     const entry={id:Date.now(),amount:amt,cat:form.cat,desc:form.desc||form.cat,date:new Date().toISOString()};
     const updated={...expenses,[cm]:[...cmExp,entry]};
     await saveExpenses(updated);
-    setToast(getTip(mood,form.cat));
+    const nv=variableFor(cfg,updated).usd;
+    const np=calcProjection(savings,cfg,customFixed,fixedAmts,customEvents,nv).projected;
+    const diff=projected-np;
+    setToast(getTip(getMood(np,targetAmt,thresholds),form.cat)+(diff>0?` La proyección a abril baja ${fU(diff)}.`:""));
     setForm({amount:"",cat:"general",desc:""});
     setTimeout(()=>setToast(null),3500);
   };
@@ -368,12 +424,20 @@ function App(){
         </div>
       )}
 
+      {cfg.savingsMonth!==cm&&(
+        <Card className="border border-yellow-700">
+          <p className="text-yellow-400 text-sm font-medium mb-1">Actualizá tus ahorros de {MN[now.getMonth()]}</p>
+          <p className="text-gray-400 text-xs mb-3">La carita se calcula desde este número. Poné lo que tenés hoy, con el bono si ya lo cobraste.</p>
+          <Val value={savings} onSave={v=>saveSavings(v)} label="Tocá para cambiarlo" format={fU}/>
+        </Card>
+      )}
+
       {/* FINANCIAL SUMMARY - tappable values */}
       <Card>
         <p className="text-gray-400 text-sm font-medium mb-3">Resumen financiero</p>
         <div className="grid grid-cols-2 gap-4">
           <Val value={savings} onSave={v=>saveSavings(v)} label="Ahorros actuales" format={fU}/>
-          <Val value={targetAmt} onSave={v=>saveCfg({...cfg,targetAmount:v})} label="Meta total" format={fU}/>
+          <Val value={targetAmt} onSave={v=>saveCfg({...cfg,targetAmount:v+boughtUSD})} label="Meta (lo que falta pagar)" format={fU}/>
           <div>
             <p className="text-xs text-gray-500 mb-0.5">Faltan</p>
             <p className="text-xl font-bold" style={{color:remaining>0?"#fca5a5":"#86efac"}}>{fU(Math.max(0,remaining))}</p>
@@ -409,9 +473,10 @@ function App(){
       <Card>
         <p className="text-gray-400 text-sm font-medium mb-3">Configuración</p>
         <div className="grid grid-cols-2 gap-4">
-          <Val value={cfg.salary} onSave={v=>saveCfg({...cfg,salary:v})} label="Sueldo USD/mes" format={fU} size="lg"/>
+          <Val value={cfg.salary} onSave={v=>saveCfg({...cfg,salary:v})} label="Sueldo base USD/mes" format={fU} size="lg"/>
           <Val value={cfg.dollarRate} onSave={v=>saveCfg({...cfg,dollarRate:v})} label="Dólar (ARS)" format={fA} size="lg"/>
-          <Val value={cfg.endYearBonus} onSave={v=>saveCfg({...cfg,endYearBonus:v})} label="Bono fin de año" format={fU} size="lg"/>
+          {cm<"2026-12"&&<Val value={cfg.endYearBonus} onSave={v=>saveCfg({...cfg,endYearBonus:v})} label="Bono fin de año" format={fU} size="lg"/>}
+          <Val value={cfg.variableUSD} onSave={v=>saveCfg({...cfg,variableUSD:v})} label="Gastos variables USD/mes" format={fU} size="lg"/>
           <Val value={cfg.febRaise} onSave={v=>saveCfg({...cfg,febRaise:v})} label="Aumento Feb 27" format={fU} size="lg"/>
         </div>
       </Card>
@@ -426,14 +491,15 @@ function App(){
         </div>
         <div className="mt-3 pt-3 border-t border-gray-800">
           <p className="text-xs text-gray-500">Ahorro estimado este mes</p>
-          <p className="text-lg font-bold" style={{color:cfg.salary-totalMonthUSD>600?"#4ade80":"#fbbf24"}}>{fU(Math.max(0,cfg.salary-totalMonthUSD))}</p>
+          <p className="text-lg font-bold" style={{color:curSalary-totalMonthUSD>600?"#4ade80":"#fbbf24"}}>{fU(Math.max(0,curSalary-totalMonthUSD))}</p>
           <p className="text-xs text-gray-600 mt-1">Nota: tus ahorros actuales ya contemplan este mes</p>
         </div>
       </Card>
 
       {/* TIMELINE */}
       <Card>
-        <p className="text-gray-400 text-sm font-medium mb-3">Proyección mes a mes</p>
+        <p className="text-gray-400 text-sm font-medium">Proyección mes a mes</p>
+        <p className="text-gray-600 text-xs mb-3">Gastos variables: {fU(variable.usd)}/mes ({variable.real?"según lo que anotaste":"estimado, editable arriba"})</p>
         {timeline.map((m,i)=>(
           <div key={i} className="mb-3 last:mb-0">
             <div className="flex items-center gap-2 mb-1">
@@ -448,7 +514,7 @@ function App(){
               {m.hasExtra&&<span className="text-[10px] bg-red-900/50 text-red-400 px-1.5 py-0.5 rounded-full">🎁 {m.extraDesc}</span>}
               {m.hasMonotributo&&i===0&&<span className="text-[10px] bg-orange-900/50 text-orange-400 px-1.5 py-0.5 rounded-full">📋 Monotributo</span>}
               {m.hasRaise&&timeline[i-1]&&!timeline[i-1].hasRaise&&<span className="text-[10px] bg-green-900/50 text-green-400 px-1.5 py-0.5 rounded-full">📈 Aumento</span>}
-              <span className="text-[10px] text-gray-600">Ahorro: {fU(m.saved)}</span>
+              <span className="text-[10px] text-gray-600">Sueldo {fU(m.salary)} · Ahorro {fU(m.saved)}</span>
             </div>
           </div>
         ))}
@@ -638,6 +704,15 @@ function App(){
     );
   };
 
+  const addSalaryChange=async()=>{
+    const v=parseFloat(newSalary.salary);
+    if(!newSalary.month||!v||v<=0)return;
+    const list=[...(cfg.salaryChanges||[]).filter(c=>c.month!==newSalary.month),{id:`sal-${Date.now()}`,month:newSalary.month,salary:v}];
+    await saveCfg({...cfg,salaryChanges:list});
+    setNewSalary({month:"",salary:""});
+  };
+  const removeSalaryChange=async id=>{await saveCfg({...cfg,salaryChanges:(cfg.salaryChanges||[]).filter(c=>c.id!==id)})};
+
   const renderEventos=()=>{
     const monthsWithEvents=upcomingMonths.filter(m=>{
       const preset=EXTRAS.filter(e=>e.month===m.key);
@@ -677,6 +752,34 @@ function App(){
             className="w-full bg-indigo-600 active:bg-indigo-500 text-white py-3 rounded-xl font-medium transition-all active:scale-95">
             Agregar evento
           </button>
+        </Card>
+
+        <Card>
+          <p className="text-gray-300 text-sm font-medium mb-1">💼 Cambios de sueldo</p>
+          <p className="text-gray-500 text-xs mb-3">Sueldo base actual: {fU(cfg.salary)}. Si sabés que cambia desde un mes (ej: aumento en noviembre), cargalo y se recalcula el ahorro de ese mes en adelante. El aumento de febrero se suma aparte.</p>
+          <select value={newSalary.month} onChange={e=>setNewSalary(f=>({...f,month:e.target.value}))}
+            className="w-full bg-gray-800 text-white rounded-xl px-3 py-2.5 mb-2 text-sm border-none outline-none appearance-none">
+            <option value="">Desde qué mes</option>
+            {upcomingMonths.map(m=><option key={m.key} value={m.key}>{m.label}</option>)}
+          </select>
+          <input type="number" inputMode="numeric" placeholder="Nuevo sueldo (USD)" value={newSalary.salary}
+            onChange={e=>setNewSalary(f=>({...f,salary:e.target.value}))}
+            className="w-full bg-gray-800 text-white rounded-xl px-3 py-2.5 mb-3 text-sm placeholder-gray-600 border-none outline-none"/>
+          <button onClick={addSalaryChange} className="w-full bg-indigo-600 active:bg-indigo-500 text-white py-3 rounded-xl font-medium active:scale-95 transition-all">Agregar cambio de sueldo</button>
+          {(cfg.salaryChanges||[]).length>0&&(
+            <div className="mt-3 pt-3 border-t border-gray-800">
+              {[...(cfg.salaryChanges||[])].sort((a,b)=>a.month.localeCompare(b.month)).map(c=>{
+                const lbl=(upcomingMonths.find(m=>m.key===c.month)||{}).label||c.month;
+                return(
+                  <div key={c.id} className="flex items-center justify-between py-1">
+                    <span className="text-gray-300 text-sm">Desde {lbl}</span>
+                    <div className="flex items-center gap-2"><span className="text-green-400 text-sm font-medium">{fU(c.salary)}</span>
+                    <button onClick={()=>removeSalaryChange(c.id)} className="text-gray-600 active:text-red-400 p-1 text-xs">✕</button></div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Card>
 
         {monthsWithEvents.length>0&&(
@@ -720,10 +823,11 @@ function App(){
       <div className="sticky top-0 z-30 bg-gray-950/95 backdrop-blur-sm border-b border-gray-800 px-4 py-3">
         <div className="flex items-center justify-between">
           <div><h1 className="text-lg font-bold">🏠 Mudanza 2027</h1><p className="text-xs text-gray-500">{monthsLeft} meses para abril</p></div>
-          <div className="text-3xl">{mood.emoji}</div>
+          <div className="flex items-center gap-3"><span className="text-xs" style={{color:sync.s==="error"?"#f87171":"#6b7280"}}>{sync.s==="saving"?"⏳":sync.s==="ok"?"☁️ ✓":sync.s==="error"?"⚠️ sin sincronizar":""}</span><div className="text-3xl">{mood.emoji}</div></div>
         </div>
       </div>
       <div className="px-4 pt-4">
+        {sync.s==="error"&&(<div className="bg-red-950 border border-red-800 rounded-xl p-3 mb-4 text-xs text-red-200"><p className="font-bold mb-1">No se pudo sincronizar con Supabase</p><p className="break-all">{sync.m}</p><p className="mt-1 text-red-300">Tus cambios quedan guardados en este celu igual.</p></div>)}
         {tab===0&&renderDashboard()}
         {tab===1&&renderGastos()}
         {tab===2&&renderMudanza()}
