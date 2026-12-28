@@ -29,7 +29,7 @@
 const{useState,useEffect,useCallback,useRef}=React;
 
 const TARGET={date:new Date(2027,3,1)};
-const DEFAULTS={savings:2100,salary:1400,dollarRate:1550,endYearBonus:1400,febRaise:120,targetAmount:7704,variableUSD:250};
+const DEFAULTS={savings:2100,salary:1400,dollarRate:1550,endYearBonus:1400,febRaise:120,variableUSD:250};
 
 const PRESET_FIXED=[
   {id:"seguro-moto",name:"Seguro moto",amount:74650,variable:false},
@@ -47,48 +47,81 @@ const EXTRAS=[
   {month:"2026-11",desc:"Regalos",amount:340000},
 ];
 
-const MOVE_ITEMS=[
+// Copiado de la planilla MUDANZA 2027 (hoja Simon) el 27/12/2026. Despues manda lo que se edita en la app.
+const SEED_ITEMS=[
   {id:"heladera",name:"Heladera",cost:580,room:"Cocina",p:"ultimo"},
-  {id:"silla-x4",name:"Silla x4",cost:345,room:"Cocina",p:"ultimo"},
-  {id:"copa-x2",name:"Copa x2",cost:10,room:"Cocina",p:"noind"},
-  {id:"tupper-x4",name:"Tupper x4",cost:35,room:"Cocina",p:"noind"},
-  {id:"cacerola",name:"Cacerola grande",cost:40,room:"Cocina",p:"indispensable"},
   {id:"sarten-g",name:"Sartén grande",cost:107,room:"Cocina",p:"indispensable"},
   {id:"sarten-ch",name:"Sartén chica",cost:82,room:"Cocina",p:"indispensable"},
   {id:"colador",name:"Colador",cost:10,room:"Cocina",p:"indispensable"},
   {id:"tacho-c",name:"Tacho basura",cost:60,room:"Cocina",p:"ultimo"},
-  {id:"tabla",name:"Tabla cortar",cost:40,room:"Cocina",p:"indispensable"},
+  {id:"copa-x2",name:"Copa x2",cost:10,room:"Cocina",p:"noind"},
+  {id:"tupper-x4",name:"Tupper x4",cost:35,room:"Cocina",p:"noind"},
   {id:"especiero",name:"Especiero",cost:30,room:"Cocina",p:"noind"},
   {id:"lampara-m",name:"Lámpara mesa",cost:140,room:"Cocina",p:"noind"},
+  {id:"recipientes",name:"Recipientes",cost:0,room:"Cocina",p:"sindef"},
+  {id:"azucarera",name:"Azucarera",cost:0,room:"Cocina",p:"sindef"},
+  {id:"cafetera",name:"Cafetera",cost:0,room:"Cocina",p:"sindef"},
+  {id:"yerbera",name:"Yerbera",cost:0,room:"Cocina",p:"sindef"},
+  {id:"aceite-oliva",name:"Aceite de oliva",cost:0,room:"Cocina",p:"sindef"},
   {id:"sillon",name:"Sillón grande",cost:1000,room:"Living",p:"ultimo"},
-  {id:"tv",name:"Televisor",cost:600,room:"Living",p:"indispensable"},
-  {id:"mesa-rat",name:"Mesa ratona",cost:210,room:"Living",p:"noind"},
-  {id:"lamp-ind",name:"Lámpara indirecta x3",cost:75,room:"Living",p:"indispensable"},
-  {id:"alfombra-l",name:"Alfombra living",cost:150,room:"Living",p:"noind"},
   {id:"mesa-com",name:"Mesa comedor",cost:655,room:"Living",p:"ultimo"},
   {id:"rack",name:"Rack",cost:550,room:"Living",p:"ultimo"},
-  {id:"plantas",name:"Plantas x2",cost:95,room:"Cuarto",p:"indispensable"},
+  {id:"lamp-ind",name:"Lámpara indirecta x3",cost:75,room:"Living",p:"indispensable"},
+  {id:"mesa-rat",name:"Mesa ratona",cost:210,room:"Living",p:"noind"},
+  {id:"alfombra-l",name:"Alfombra living",cost:150,room:"Living",p:"noind"},
   {id:"alfombra-cu",name:"Alfombra cuarto",cost:200,room:"Cuarto",p:"noind"},
   {id:"lavarropas",name:"Lavarropas",cost:340,room:"Baño/Extras",p:"ultimo"},
   {id:"tender",name:"Tender",cost:25,room:"Baño/Extras",p:"indispensable"},
-  {id:"cuadros",name:"Cuadros x6",cost:175,room:"Baño/Extras",p:"noind"},
   {id:"tacho-b",name:"Tacho basura baño",cost:60,room:"Baño/Extras",p:"indispensable"},
-  {id:"alfombra-d",name:"Alfombra ducha",cost:60,room:"Baño/Extras",p:"noind"},
   {id:"toallas",name:"Toallas/toallones",cost:70,room:"Baño/Extras",p:"indispensable"},
   {id:"escoba",name:"Escoba y pala",cost:20,room:"Baño/Extras",p:"indispensable"},
+  {id:"cuadros",name:"Cuadros x6",cost:175,room:"Baño/Extras",p:"noind"},
+  {id:"alfombra-d",name:"Alfombra ducha",cost:60,room:"Baño/Extras",p:"noind"},
   {id:"seg-caucion",name:"Seguro de caución",cost:850,room:"Inmobiliaria",p:"inmobiliaria"},
   {id:"deposito",name:"Depósito",cost:700,room:"Inmobiliaria",p:"inmobiliaria"},
   {id:"honorarios",name:"Honorarios inmobiliaria",cost:700,room:"Inmobiliaria",p:"inmobiliaria"},
   {id:"adelanto",name:"Adelanto",cost:700,room:"Inmobiliaria",p:"inmobiliaria"},
+  {id:"cubiertos",name:"Cubierto x24",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:70},
+  {id:"arrocera",name:"Arrocera",cost:0,room:"Cocina",p:"noind",bought:true,paid:66},
+  {id:"tostadora",name:"Tostadora",cost:0,room:"Cocina",p:"noind",bought:true,paid:12},
+  {id:"airfryer",name:"Airfryer/hornito",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:123},
+  {id:"botella",name:"Botella de litro",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:7},
+  {id:"vasos",name:"Vaso x6",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:12},
+  {id:"vajilla",name:"Vajilla x6 (platos y bowls)",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:225},
+  {id:"utensilios",name:"Utensilios extra",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:59},
+  {id:"pava",name:"Pava eléctrica",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:58},
+  {id:"hibrew",name:"Cafetera Hibrew H10B",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:238},
+  {id:"minipimmer",name:"MiniPimmer",cost:0,room:"Cocina",p:"noind",bought:true,paid:41},
+  {id:"cacerola-ch",name:"Cacerola chica N20",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:25},
+  {id:"cacerola",name:"Cacerola grande N24",cost:40,room:"Cocina",p:"indispensable",bought:true,paid:32},
+  {id:"paellera",name:"Paellera",cost:0,room:"Cocina",p:"noind",bought:true,paid:38},
+  {id:"tabla",name:"Tabla cortar",cost:0,room:"Cocina",p:"indispensable",bought:true,paid:0},
+  {id:"silla-x4",name:"Silla x4",cost:345,room:"Living",p:"ultimo",bought:true,paid:220},
+  {id:"tv",name:"Televisor",cost:600,room:"Living",p:"indispensable",bought:true,paid:423},
+  {id:"mesa-luz",name:"Mesa de luz",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:290},
+  {id:"luz-ind",name:"Luz indirecta x2/3",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:83},
+  {id:"escritorio",name:"Escritorio PC",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:212},
+  {id:"zapatero",name:"Zapatero",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:39},
+  {id:"colchon",name:"Colchón híbrido",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:400},
+  {id:"sommier",name:"Sommier",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:100},
+  {id:"almohadas",name:"Almohadas x2",cost:0,room:"Cuarto",p:"indispensable",bought:true,paid:130},
+  {id:"parlante",name:"Parlante",cost:0,room:"Baño/Extras",p:"indispensable",bought:true,paid:0},
+  {id:"jabonera",name:"Jabonera y vaso cepillos",cost:0,room:"Baño/Extras",p:"noind",bought:true,paid:18},
+  {id:"aspiradora",name:"Aspiradora",cost:0,room:"Baño/Extras",p:"noind",bought:true,paid:66},
 ];
+const ROOMS=["Cocina","Living","Cuarto","Baño/Extras","Inmobiliaria"];
+const NEEDED=["indispensable","ultimo","inmobiliaria"];
+// Primera vez: arranca de la planilla y respeta lo que ya estaba tildado en la version anterior.
+const seedItems=ticked=>SEED_ITEMS.map(i=>(!i.bought&&ticked[i.id])?{...i,bought:true,paid:i.cost}:i);
 
 const MK=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 const MN=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 const fU=n=>`$${Math.round(n).toLocaleString("es-AR")}`;
 const fA=n=>`$${Math.round(n).toLocaleString("es-AR")}`;
 const mBtw=(a,b)=>(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
-const PL={indispensable:"🟠 Indispensable",ultimo:"🟧 Último momento",noind:"🟢 No indispensable",inmobiliaria:"🔴 Inmobiliaria"};
-const PO=["indispensable","ultimo","inmobiliaria","noind"];
+const PL={indispensable:"🟠 Indispensable",ultimo:"🟧 Último momento",noind:"🟢 No indispensable",inmobiliaria:"🔴 Inmobiliaria",sindef:"⚪ Sin clasificar"};
+const PI={indispensable:"🟠",ultimo:"🟧",noind:"🟢",inmobiliaria:"🔴",sindef:"⚪"};
+const PO=["indispensable","ultimo","inmobiliaria","noind","sindef"];
 
 const SB_URL="https://tuofgimokqkcjbljacsh.supabase.co";
 const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1b2ZnaW1va3FrY2pibGphY3NoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxNjQ5NjAsImV4cCI6MjEwMjc0MDk2MH0.95W6Yp-HwkEMOZSSib6W9khQrxzcl5EWZUKtpGKBuI4";
@@ -235,6 +268,38 @@ function Card({children,className="",style,onClick}){
   return <div className={`bg-gray-900 rounded-2xl p-4 ${className}`} style={style} onClick={onClick}>{children}</div>;
 }
 
+function ItemForm({init,onSave,onDelete,onClose}){
+  const[f,setF]=useState(init);
+  const[sure,setSure]=useState(false);
+  const set=(k,v)=>setF(o=>({...o,[k]:v}));
+  const inp="w-full bg-gray-800 text-white rounded-xl px-3 py-2.5 text-base placeholder-gray-600 border-none outline-none";
+  const lab="text-xs text-gray-500 mb-1 block";
+  return(
+    <div className="fixed inset-0 bg-black/70 z-40 flex items-end" onClick={onClose}>
+      <div className="bg-gray-900 rounded-t-3xl w-full max-w-lg mx-auto p-5 slide-up max-h-[90vh] overflow-y-auto space-y-3" onClick={e=>e.stopPropagation()}>
+        <div className="flex justify-between items-center">
+          <p className="text-white font-bold text-lg">{f.id?"Editar ítem":"Nuevo ítem"}</p>
+          <button onClick={onClose} aria-label="Cerrar" className="text-gray-500 text-xl px-2">✕</button>
+        </div>
+        <label className="block"><span className={lab}>Nombre</span><input className={inp} value={f.name} onChange={e=>set("name",e.target.value)} placeholder="Ej: Cortina de baño"/></label>
+        <label className="block"><span className={lab}>Precio estimado (USD)</span><input className={inp} type="number" inputMode="decimal" value={f.cost} onChange={e=>set("cost",e.target.value)}/></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block"><span className={lab}>Lugar</span><select className={inp} value={f.room} onChange={e=>set("room",e.target.value)}>{ROOMS.map(r=><option key={r}>{r}</option>)}</select></label>
+          <label className="block"><span className={lab}>Prioridad</span><select className={inp} value={f.p} onChange={e=>set("p",e.target.value)}>{PO.map(p=><option key={p} value={p}>{PL[p]}</option>)}</select></label>
+        </div>
+        {["noind","sindef"].includes(f.p)&&!f.bought&&<p className="text-xs text-gray-500">Con esta prioridad no suma a tu meta.</p>}
+        <label className="flex items-center gap-3 text-sm text-gray-200 py-1"><input type="checkbox" className="w-5 h-5" checked={f.bought} onChange={e=>setF(o=>({...o,bought:e.target.checked,paid:o.paid||o.cost,deduct:e.target.checked&&!init.bought}))}/>Ya lo compré</label>
+        {f.bought&&<>
+          <label className="block"><span className={lab}>Pagaste (USD, 0 si fue regalo)</span><input className={inp} type="number" inputMode="decimal" value={f.paid} onChange={e=>set("paid",e.target.value)}/></label>
+          <label className="flex items-center gap-3 text-sm text-gray-200 py-1"><input type="checkbox" className="w-5 h-5" checked={f.deduct} onChange={e=>set("deduct",e.target.checked)}/>Descontarlo de mis ahorros</label>
+        </>}
+        <button disabled={!f.name.trim()} onClick={()=>onSave(f)} className="w-full bg-indigo-600 active:bg-indigo-500 disabled:opacity-40 text-white py-3 rounded-xl font-medium">Guardar</button>
+        {f.id&&<button onClick={()=>sure?onDelete(f.id):setSure(true)} className="w-full text-red-400 text-sm py-2">{sure?"Tocá de nuevo para borrarlo":"Borrar ítem"}</button>}
+      </div>
+    </div>
+  );
+}
+
 function App(){
   const[tab,setTab]=useState(0);
   const[loading,setLoading]=useState(true);
@@ -243,7 +308,8 @@ function App(){
   const[expenses,setExpenses]=useState({});
   const[fixedPaid,setFixedPaid]=useState({});
   const[fixedAmts,setFixedAmts]=useState({});
-  const[purchased,setPurchased]=useState({});
+  const[items,setItems]=useState([]);
+  const[itemForm,setItemForm]=useState(null);
   const[customFixed,setCustomFixed]=useState([]);
   const[customEvents,setCustomEvents]=useState({});
   const[toast,setToast]=useState(null);
@@ -266,7 +332,7 @@ function App(){
     setExpenses(all["mtz-expenses"]||{});
     setFixedPaid(all["mtz-fixedpaid"]||{});
     setFixedAmts(all["mtz-fixedamts"]||{});
-    setPurchased(all["mtz-purchased"]||{});
+    setItems(all["mtz-items"]||seedItems(all["mtz-purchased"]||{}));
     setCustomFixed(all["mtz-customfixed"]||[]);
     setCustomEvents(all["mtz-customevents"]||{});
     setLoading(false);
@@ -276,7 +342,7 @@ function App(){
   const saveExpenses=sv("mtz-expenses",setExpenses);
   const saveFixedPaid=sv("mtz-fixedpaid",setFixedPaid);
   const saveFixedAmts=sv("mtz-fixedamts",setFixedAmts);
-  const savePurchased=sv("mtz-purchased",setPurchased);
+  const saveItems=sv("mtz-items",setItems);
   const saveCustomFixed=sv("mtz-customfixed",setCustomFixed);
   const saveCustomEvents=sv("mtz-customevents",setCustomEvents);
   const saveCfg=async nc=>{setCfg(nc);await db.save("mtz-config",nc)};
@@ -284,8 +350,13 @@ function App(){
 
   const cm=MK();const now=new Date();
   const monthsLeft=mBtw(now,TARGET.date);
-  const boughtUSD=MOVE_ITEMS.filter(i=>purchased[i.id]&&i.p!=="noind").reduce((s,i)=>s+i.cost,0);
-  const targetAmt=Math.max(1,(cfg.targetAmount||DEFAULTS.targetAmount)-boughtUSD);
+  const pending=items.filter(i=>!i.bought),bought=items.filter(i=>i.bought);
+  const sumCost=l=>l.reduce((s,i)=>s+(i.cost||0),0);
+  const neededUSD=sumCost(pending.filter(i=>NEEDED.includes(i.p)));
+  const targetAdj=cfg.targetAdj||0;
+  const targetAmt=Math.max(1,neededUSD+targetAdj);
+  const spentUSD=bought.reduce((s,i)=>s+(i.paid||0),0);
+  const budgetDiff=bought.filter(i=>i.cost>0).reduce((s,i)=>s+i.cost-(i.paid||0),0);
   const cmExp=expenses[cm]||[];
   const allFixed=[...PRESET_FIXED,...customFixed];
   const activeFixed=allFixed.filter(f=>!f.start||cm>=f.start);
@@ -305,8 +376,8 @@ function App(){
   const surplus=projected-targetAmt;
   const remaining=targetAmt-savings;
   const requiredPerMonth=monthsLeft>0?Math.round(remaining/monthsLeft):remaining;
-  const remainingItemsCost=MOVE_ITEMS.filter(i=>!purchased[i.id]).reduce((s,i)=>s+i.cost,0);
-  const purchasedCount=MOVE_ITEMS.filter(i=>purchased[i.id]).length;
+  const remainingItemsCost=sumCost(pending);
+  const purchasedCount=bought.length;
 
   const addExpense=async()=>{
     const amt=parseFloat(form.amount);if(!amt||amt<=0)return;
@@ -323,7 +394,18 @@ function App(){
   const removeExpense=async id=>{await saveExpenses({...expenses,[cm]:cmExp.filter(e=>e.id!==id)})};
   const toggleFixed=async fid=>{const mp=fixedPaid[cm]||{};await saveFixedPaid({...fixedPaid,[cm]:{...mp,[fid]:!mp[fid]}})};
   const updateFixedAmt=async(fid,val)=>{const ma=fixedAmts[cm]||{};await saveFixedAmts({...fixedAmts,[cm]:{...ma,[fid]:parseFloat(val)||0}})};
-  const togglePurchased=async iid=>{await savePurchased({...purchased,[iid]:!purchased[iid]})};
+  // fromSavings guarda cuanto se desconto de los ahorros, para poder ajustarlo o devolverlo.
+  const submitItem=async f=>{
+    const old=items.find(i=>i.id===f.id);
+    const item={id:f.id||`it-${Date.now()}`,name:f.name.trim(),cost:Math.max(0,parseFloat(f.cost)||0),room:f.room,p:f.p};
+    if(f.bought){item.bought=true;item.paid=Math.max(0,parseFloat(f.paid)||0);item.fromSavings=f.deduct?item.paid:0}
+    const delta=((old&&old.fromSavings)||0)-(item.fromSavings||0);
+    setItemForm(null);
+    await Promise.all([saveItems(old?items.map(i=>i.id===old.id?item:i):[...items,item]),delta?moveSavings(delta):null]);
+  };
+  const removeItem=async id=>{setItemForm(null);await saveItems(items.filter(i=>i.id!==id))};
+  const moveSavings=async d=>{const v=Math.max(0,savings+d);setSavings(v);await db.save("mtz-savings",v)};
+  const openItem=(i,extra)=>setItemForm({id:i.id,name:i.name,cost:i.cost?String(i.cost):"",room:i.room,p:i.p,bought:!!i.bought,paid:i.bought?String(i.paid||0):"",deduct:i.fromSavings>0,...extra});
   const addCustomFixed=async()=>{
     if(!newFixed.name||!newFixed.amount)return;
     const item={id:`custom-${Date.now()}`,name:newFixed.name,amount:parseFloat(newFixed.amount),variable:newFixed.variable};
@@ -437,7 +519,7 @@ function App(){
         <p className="text-gray-400 text-sm font-medium mb-3">Resumen financiero</p>
         <div className="grid grid-cols-2 gap-4">
           <Val value={savings} onSave={v=>saveSavings(v)} label="Ahorros actuales" format={fU}/>
-          <Val value={targetAmt} onSave={v=>saveCfg({...cfg,targetAmount:v+boughtUSD})} label="Meta (lo que falta pagar)" format={fU}/>
+          <Val value={targetAmt} onSave={v=>saveCfg({...cfg,targetAdj:v-neededUSD})} label="Meta (lo que falta pagar)" format={fU}/>
           <div>
             <p className="text-xs text-gray-500 mb-0.5">Faltan</p>
             <p className="text-xl font-bold" style={{color:remaining>0?"#fca5a5":"#86efac"}}>{fU(Math.max(0,remaining))}</p>
@@ -528,7 +610,7 @@ function App(){
       <Card>
         <div className="flex justify-between items-center">
           <div><p className="text-gray-500 text-xs">Falta comprar</p><p className="text-white text-xl font-bold">{fU(remainingItemsCost)}</p></div>
-          <div className="text-right"><p className="text-gray-500 text-xs">Comprados</p><p className="text-green-400 text-lg font-bold">{purchasedCount}/{MOVE_ITEMS.length}</p></div>
+          <div className="text-right"><p className="text-gray-500 text-xs">Comprados · {fU(spentUSD)}</p><p className="text-green-400 text-lg font-bold">{purchasedCount}/{items.length}</p></div>
         </div>
       </Card>
     </div>
@@ -656,53 +738,66 @@ function App(){
     </div>
   );
 
-  const renderMudanza=()=>{
-    const rooms=[...new Set(MOVE_ITEMS.map(i=>i.room))];
-    return(
+  const renderMudanza=()=>(
       <div className="space-y-4 pb-24">
         <Card>
           <div className="flex justify-between items-center">
-            <div><p className="text-gray-500 text-xs">Falta comprar</p><p className="text-white text-2xl font-bold">{fU(remainingItemsCost)}</p></div>
-            <div className="text-right"><p className="text-gray-500 text-xs">Progreso</p><p className="text-green-400 text-lg font-bold">{purchasedCount}/{MOVE_ITEMS.length}</p></div>
+            <div><p className="text-gray-500 text-xs">Falta para mudarte</p><p className="text-white text-2xl font-bold">{fU(neededUSD)}</p></div>
+            <div className="text-right"><p className="text-gray-500 text-xs">Ya gastado</p><p className="text-green-400 text-2xl font-bold">{fU(spentUSD)}</p></div>
           </div>
           <div className="w-full bg-gray-800 rounded-full h-2 mt-3">
-            <div className="h-2 rounded-full bg-green-500 transition-all" style={{width:`${Math.round(purchasedCount/MOVE_ITEMS.length*100)}%`}}/>
+            <div className="h-2 rounded-full bg-green-500 transition-all" style={{width:`${items.length?Math.round(purchasedCount/items.length*100):0}%`}}/>
           </div>
+          <p className="text-gray-500 text-xs mt-2">{purchasedCount} de {items.length} comprados{budgetDiff!==0&&` · ${fU(Math.abs(budgetDiff))} ${budgetDiff>0?"menos":"más"} que lo presupuestado`}</p>
+          {targetAdj!==0&&<div className="flex justify-between items-center text-xs mt-2 pt-2 border-t border-gray-800"><span className="text-yellow-400">Tu meta tiene un ajuste a mano de {targetAdj>0?"+":"-"}{fU(Math.abs(targetAdj))}</span><button onClick={()=>saveCfg({...cfg,targetAdj:0})} className="text-indigo-400 py-1 pl-3">Quitar</button></div>}
         </Card>
+        <button onClick={()=>setItemForm({name:"",cost:"",room:"Cocina",p:"indispensable",bought:false,paid:"",deduct:false})}
+          className="w-full bg-indigo-600 active:bg-indigo-500 text-white py-3 rounded-xl font-medium">+ Agregar ítem</button>
         <Card>
           <p className="text-gray-400 text-sm font-medium mb-2">Por prioridad (pendientes)</p>
           {PO.map(p=>{
-            const items=MOVE_ITEMS.filter(i=>i.p===p&&!purchased[i.id]);
-            const t=items.reduce((s,i)=>s+i.cost,0);
-            if(!t)return null;
-            return <div key={p} className="flex justify-between text-sm py-1"><span className="text-gray-400">{PL[p]}</span><span className="text-gray-200">{fU(t)}</span></div>;
+            const l=pending.filter(i=>i.p===p);
+            if(!l.length)return null;
+            return <div key={p} className="flex justify-between text-sm py-1"><span className="text-gray-400">{PL[p]}</span><span className="text-gray-200">{sumCost(l)?fU(sumCost(l)):`${l.length} sin precio`}</span></div>;
           })}
         </Card>
-        {rooms.map(room=>{
-          const items=MOVE_ITEMS.filter(i=>i.room===room);
-          const done=items.filter(i=>purchased[i.id]);
+        {ROOMS.map(room=>{
+          const l=pending.filter(i=>i.room===room),d=bought.filter(i=>i.room===room);
+          if(!l.length&&!d.length)return null;
           return(
             <Card key={room}>
-              <div className="flex justify-between items-center mb-3">
+              <div className="flex justify-between items-center mb-2">
                 <p className="text-gray-200 font-medium">{room}</p>
-                <span className="text-xs text-gray-500">{done.length}/{items.length}</span>
+                <span className="text-xs text-gray-500">Falta {fU(sumCost(l))}</span>
               </div>
-              {items.sort((a,b)=>(purchased[a.id]?1:0)-(purchased[b.id]?1:0)).map(item=>(
-                <div key={item.id} className="flex items-center gap-3 py-1.5">
-                  <button onClick={()=>togglePurchased(item.id)}
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 transition-all ${purchased[item.id]?"bg-green-600":"bg-gray-800 border border-gray-600"}`}>
-                    {purchased[item.id]&&"✓"}</button>
-                  <span className={`flex-1 text-sm ${purchased[item.id]?"text-gray-600 line-through":"text-gray-200"}`}>{item.name}</span>
-                  <span className={`text-sm ${purchased[item.id]?"text-gray-700":"text-gray-400"}`}>{fU(item.cost)}</span>
-                  <span className="text-xs">{item.p==="indispensable"?"🟠":item.p==="ultimo"?"🟧":item.p==="inmobiliaria"?"🔴":"🟢"}</span>
+              {l.map(i=>(
+                <div key={i.id} className="flex items-center gap-3">
+                  <button aria-label={`Marcar ${i.name} como comprado`} onClick={()=>openItem(i,{bought:true,paid:i.cost?String(i.cost):"",deduct:true})} className="w-6 h-6 rounded-lg shrink-0 bg-gray-800 border border-gray-600"/>
+                  <button onClick={()=>openItem(i)} className="flex-1 min-w-0 flex items-center gap-3 py-2.5 text-left">
+                    <span className="flex-1 text-sm text-gray-200">{i.name}</span>
+                    <span className={`text-sm ${i.cost?"text-gray-400":"text-yellow-500"}`}>{i.cost?fU(i.cost):"sin precio"}</span>
+                    <span className="text-xs">{PI[i.p]}</span>
+                  </button>
                 </div>
               ))}
+              {d.length>0&&(
+                <details className="mt-2 pt-2 border-t border-gray-800">
+                  <summary className="text-sm text-green-400 py-1 cursor-pointer">Comprado: {d.length} · {fU(d.reduce((s,i)=>s+(i.paid||0),0))}</summary>
+                  {d.map(i=>(
+                    <button key={i.id} onClick={()=>openItem(i)} className="w-full flex items-center gap-3 py-2 text-left">
+                      <span className="flex-1 text-sm text-gray-400">{i.name}</span>
+                      {i.cost>0&&i.cost!==i.paid&&<span className="text-xs text-gray-600 line-through">{fU(i.cost)}</span>}
+                      <span className="text-sm text-gray-300">{i.paid?fU(i.paid):"regalo"}</span>
+                    </button>
+                  ))}
+                </details>
+              )}
             </Card>
           );
         })}
+        {itemForm&&<ItemForm init={itemForm} onSave={submitItem} onDelete={removeItem} onClose={()=>setItemForm(null)}/>}
       </div>
-    );
-  };
+  );
 
   const addSalaryChange=async()=>{
     const v=parseFloat(newSalary.salary);
